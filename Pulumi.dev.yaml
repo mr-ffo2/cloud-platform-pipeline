@@ -1,3 +1,4 @@
 config:
     aws:region: us-east-1
-encryptionsalt: v1:yZPtjZs88jo=:v1:8LJV6w11ZPjt4hXB:MdwZyySm+tbe99UJmSvaDuUdh/aw8Q==
+secretsprovider: awskms://alias/cloud-platform-pipeline-kms?region=us-east-1
+encryptedkey: AQICAHj0Axzq5APPB7RZtpnN0pv+dpqZPP30YTm3wSQJmdO83QF0SiNNdPYknDa6tbiwfYvRAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQM08hL6D7LQEqtP4+wAgEQgDteEgbylNQUH1V5E+QuL7MSpZw4StuOnJ4+G3R7auVwqxt3fewzCeFqx9jo7Ni4lEykIxmhftMvBu752w==
