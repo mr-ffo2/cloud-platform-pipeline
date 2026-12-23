@@ -1,0 +1,2 @@
+# False positive: AWS KMS-encrypted Pulumi data key in Phase 1 commit history (ciphertext, requires IAM kms:Decrypt)
+20e36ae7bbd58e82eade381d3c2887404b0fb47d:Pulumi.dev.yaml:generic-api-key:4

@@ -5,11 +5,11 @@ title = "Cloud Platform Pipeline Gitleaks Configuration"
 useDefault = true
 
 [[allowlists]]
-description = "Allow Pulumi KMS encrypted data keys and passphrase salts in stack config files (ciphertext, not plaintext secrets)"
-regexTarget = "line"
+description = "Allow Pulumi KMS encrypted data keys (AQICAH... ciphertext) and passphrase salts in stack config files"
 paths = [
     '''Pulumi\..*\.yaml$''',
 ]
 regexes = [
-    '''^(encryptedkey|encryptionsalt):\s+''',
+    '''^AQICAH[A-Za-z0-9+/=]{20,}$''',
+    '''^v1:[A-Za-z0-9+/=:]+$''',
 ]
