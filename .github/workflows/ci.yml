@@ -42,6 +42,9 @@ jobs:
             - name: Build TypeScript IaC
               run: npm run build
 
+            - name: Lint TypeScript Code (ESLint)
+              run: npm run lint
+
             - name: Check Code Formatting (Prettier)
               run: npm run format:check
 
@@ -66,17 +69,17 @@ jobs:
               uses: actions/checkout@v4
 
             # Step 1: Static Application Security Testing (SAST)
+            # Runs official open-source Semgrep CLI container locally without SaaS token dependency
             - name: Run SAST Security Scan (Semgrep)
-              uses: semgrep/semgrep-action@v1
-              with:
-                  config: >-
-                      p/security-audit
-                      p/owasp-top-ten
-                      p/javascript
-                      p/typescript
-                      p/dockerfile
-              env:
-                  SEMGREP_RULES: p/security-audit p/owasp-top-ten
+              run: |
+                  docker run --rm -v "${{ github.workspace }}:/src" -w /src semgrep/semgrep \
+                    semgrep scan \
+                    --config p/security-audit \
+                    --config p/owasp-top-ten \
+                    --config p/typescript \
+                    --config p/dockerfile \
+                    --error \
+                    app infra
 
             # Step 2: Set up Container Build Engine
             - name: Set up Docker Buildx

@@ -1,0 +1,15 @@
+title = "Cloud Platform Pipeline Gitleaks Configuration"
+
+[extend]
+# Inherit all built-in Gitleaks secret detection rules
+useDefault = true
+
+[[allowlists]]
+description = "Allow Pulumi KMS encrypted data keys and passphrase salts in stack config files (ciphertext, not plaintext secrets)"
+regexTarget = "line"
+paths = [
+    '''Pulumi\..*\.yaml$''',
+]
+regexes = [
+    '''^(encryptedkey|encryptionsalt):\s+''',
+]
