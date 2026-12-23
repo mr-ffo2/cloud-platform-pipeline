@@ -4,7 +4,14 @@ import globals from "globals";
 
 export default [
     {
-        ignores: ["node_modules/**", ".pulumi/**", "bin/**"],
+        ignores: [
+            "node_modules/**",
+            "**/node_modules/**",
+            ".pulumi/**",
+            "bin/**",
+            "dist/**",
+            "app/dist/**",
+        ],
     },
 
     js.configs.recommended,

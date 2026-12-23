@@ -1,4 +1,8 @@
 node_modules
+**/node_modules
 .pulumi
 bin
+dist
+app/dist
 package-lock.json
+app/package-lock.json
