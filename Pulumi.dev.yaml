@@ -1,3 +1,9 @@
 config:
     aws:region: us-east-1
+    cloud-platform-pipeline:desiredCount: "1"
+    cloud-platform-pipeline:enableNatGateway: "false"
+    cloud-platform-pipeline:logRetentionDays: "14"
+    cloud-platform-pipeline:taskCpu: "256"
+    cloud-platform-pipeline:taskMemory: "512"
+    cloud-platform-pipeline:vpcCidr: 10.0.0.0/16
 encryptionsalt: v1:h8wxy5IeP+I=:v1:MLCoylu1uZc7v96W:WnSgtJrmYGIspbE43FyVxbvsRb3POw==

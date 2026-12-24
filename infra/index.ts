@@ -11,7 +11,9 @@
 import "./config";
 import "./security";
 import "./storage";
+import "./networking";
 import "./iam";
+import "./compute";
 
 // Re-export stack outputs for downstream consumers and CI/CD pipelines
 export * from "./outputs";

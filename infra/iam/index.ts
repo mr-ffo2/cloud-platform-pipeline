@@ -1,5 +1,8 @@
 import * as aws from "@pulumi/aws";
+import * as pulumi from "@pulumi/pulumi";
 import { githubRepoIdentifier, environment } from "../config";
+import { platformAppSecretArn, platformKmsKeyArn } from "../security";
+import { bucket } from "../storage";
 
 /**
  * Identity & Access Management (IAM) Module
@@ -125,6 +128,101 @@ export const cicdRolePolicy = new aws.iam.RolePolicy("github-actions-cicd-policy
     policy: cicdPolicyDocument.json,
 });
 
+// =========================================================================
+// 5. ECS Task Execution Role vs. ECS Task Role (Least-Privilege Separation)
+// =========================================================================
+const ecsAssumeRolePolicy = JSON.stringify({
+    Version: "2012-10-17",
+    Statement: [
+        {
+            Effect: "Allow",
+            Principal: { Service: "ecs-tasks.amazonaws.com" },
+            Action: "sts:AssumeRole",
+        },
+    ],
+});
+
+/**
+ * ECS Task Execution Role:
+ * Used by the AWS ECS container agent (infrastructure plane) before app startup to:
+ * 1. Pull container images from Amazon ECR.
+ * 2. Ship container stdout/stderr to CloudWatch Logs.
+ * 3. Retrieve encrypted secrets from AWS Secrets Manager and decrypt via KMS.
+ */
+export const ecsTaskExecutionRole = new aws.iam.Role("ecs-task-execution-role", {
+    name: `platform-ecs-execution-${environment}`,
+    description: `ECS agent execution role for pulling ECR images and injecting secrets [${environment}]`,
+    assumeRolePolicy: ecsAssumeRolePolicy,
+    tags: {
+        Environment: environment,
+        ManagedBy: "Pulumi",
+        Purpose: "ECS-Execution-Plane",
+    },
+});
+
+new aws.iam.RolePolicyAttachment("ecs-execution-managed-policy", {
+    role: ecsTaskExecutionRole.name,
+    policyArn: "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy",
+});
+
+new aws.iam.RolePolicy("ecs-execution-secrets-policy", {
+    role: ecsTaskExecutionRole.id,
+    policy: pulumi.all([platformAppSecretArn, platformKmsKeyArn]).apply(([secretArn, kmsArn]) =>
+        JSON.stringify({
+            Version: "2012-10-17",
+            Statement: [
+                {
+                    Sid: "ReadPlatformAppSecret",
+                    Effect: "Allow",
+                    Action: ["secretsmanager:GetSecretValue"],
+                    Resource: [secretArn],
+                },
+                {
+                    Sid: "DecryptSecretsWithPlatformKms",
+                    Effect: "Allow",
+                    Action: ["kms:Decrypt"],
+                    Resource: [kmsArn],
+                },
+            ],
+        }),
+    ),
+});
+
+/**
+ * ECS Task Role:
+ * Used by our running Node.js application code itself (application plane).
+ * Strictly isolated from infrastructure actions (cannot pull ECR images or modify IAM).
+ */
+export const ecsTaskRole = new aws.iam.Role("ecs-task-role", {
+    name: `platform-ecs-task-${environment}`,
+    description: `Application runtime IAM role for platform-api [${environment}]`,
+    assumeRolePolicy: ecsAssumeRolePolicy,
+    tags: {
+        Environment: environment,
+        ManagedBy: "Pulumi",
+        Purpose: "ECS-Application-Plane",
+    },
+});
+
+new aws.iam.RolePolicy("ecs-task-storage-policy", {
+    role: ecsTaskRole.id,
+    policy: pulumi.output(bucket.arn).apply((bucketArn) =>
+        JSON.stringify({
+            Version: "2012-10-17",
+            Statement: [
+                {
+                    Sid: "ReadOnlyPlatformStorageAccess",
+                    Effect: "Allow",
+                    Action: ["s3:GetObject", "s3:ListBucket"],
+                    Resource: [bucketArn, `${bucketArn}/*`],
+                },
+            ],
+        }),
+    ),
+});
+
 // Exported Outputs
 export const githubActionsRoleArn = githubActionsRole.arn;
 export const oidcProviderArn = githubOidcProvider.arn;
+export const ecsTaskExecutionRoleArn = ecsTaskExecutionRole.arn;
+export const ecsTaskRoleArn = ecsTaskRole.arn;
